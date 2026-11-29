@@ -1873,6 +1873,7 @@ document.addEventListener('input', (e) => {
 });
 
 function newGroupModal(preselected = new Set()) {
+  if (!(preselected instanceof Set)) preselected = new Set(); // a click event is not a list of people
   modal({
     title: t('New group'),
     body: `<div class="field"><label>${esc(t('Group name'))}</label><input class="input" id="gName" maxlength="80" placeholder="${esc(t('e.g. Planning team'))}"></div>
@@ -3099,7 +3100,7 @@ function wire() {
   $('#btnSettings').addEventListener('click', settingsModal);
   $('#btnDownloads').addEventListener('click', () => FilesPanel.toggle('downloads'));
   $('#netInfo').addEventListener('click', () => (popoverOpen() ? hidePopover() : netMenu()));
-  $('#btnNewGroup').addEventListener('click', newGroupModal);
+  $('#btnNewGroup').addEventListener('click', () => newGroupModal());
   $('#btnSearch').addEventListener('click', searchModal);
   $('#btnPlus').addEventListener('click', () => {
     if (popoverOpen()) hidePopover();
