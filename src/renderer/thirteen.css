@@ -1,7 +1,7 @@
 /* 13 (Big 2): a green felt card table. */
 :root {
   --felt: #146b45; --felt-dark: #0a3a26; --rim: #3a2414; --gold: #f2c94c; --text: #f4f1e8; --muted: #b9d3c4;
-  --card-w: 76px; --card-h: 108px; --red: #c8202e; --black: #1c1f24;
+  --card-w: 80px; --card-h: 114px; --red: #c8202e; --black: #1c1f24;
 }
 * { box-sizing: border-box; }
 html, body { margin: 0; height: 100%; overflow: hidden; background: #072117; color: var(--text); font: 14px "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif; user-select: none; }
@@ -82,7 +82,7 @@ button { font: inherit; cursor: pointer; }
 .count { position: absolute; right: -10px; bottom: -6px; min-width: 24px; height: 24px; padding: 0 6px; border-radius: 12px; background: var(--gold); color: #2a1a00; font-weight: 900; font-size: 12.5px; display: grid; place-items: center; box-shadow: 0 2px 6px rgba(0, 0, 0, .4); }
 .count.low { background: #ff5a4a; color: #fff; animation: pulse 1s ease-in-out infinite alternate; }
 .reveal { display: flex; max-width: 40vw; }
-.reveal .card { --card-w: 46px; --card-h: 66px; margin-left: -26px; font-size: 12px; }
+.reveal .card { --card-w: 50px; --card-h: 72px; margin-left: -26px; font-size: 12px; }
 .reveal .card:first-child { margin-left: 0; }
 .pts { position: absolute; left: 50%; top: 40%; transform: translateX(-50%); font: 900 30px/1 "Segoe UI Black", "Segoe UI", sans-serif; color: #ff6a5a; text-shadow: 0 3px 0 #5a0a06, 0 0 16px rgba(255, 90, 70, .6); animation: float 2.4s ease-out forwards; pointer-events: none; z-index: 8; }
 
@@ -91,14 +91,18 @@ button { font: inherit; cursor: pointer; }
   box-shadow: 0 1px 0 rgba(255, 255, 255, .7) inset, 0 4px 10px rgba(0, 0, 0, .35); font-family: "Georgia", "Times New Roman", serif; overflow: hidden; flex: none; }
 .card.red { color: var(--red); }
 .card .tl, .card .br { position: absolute; display: grid; justify-items: center; line-height: .95; }
-.card .tl { top: 5px; left: 6px; }
-.card .br { bottom: 5px; right: 6px; transform: rotate(180deg); }
-.card .tl b, .card .br b { font-size: calc(var(--card-w) * .24); font-weight: 700; letter-spacing: -1px; }
-.card .tl i, .card .br i { font-style: normal; font-size: calc(var(--card-w) * .2); }
-.card .pip { position: absolute; inset: 0; display: grid; place-items: center; font-size: calc(var(--card-w) * .55); }
-.card .face { position: absolute; inset: 18% 20%; border-radius: 4px; display: grid; place-items: center; font-size: calc(var(--card-w) * .42); font-weight: 700;
+.card .tl { top: 4px; left: 4px; width: 30%; }
+.card .br { bottom: 4px; right: 4px; width: 30%; transform: rotate(180deg); }
+/* The corner is what shows when cards overlap in your hand: a big number and a big suit under it. */
+.card .tl b, .card .br b { font-size: calc(var(--card-w) * .28); font-weight: 800; letter-spacing: -1.5px; }
+.card .tl i, .card .br i { display: block; width: calc(var(--card-w) * .27); height: calc(var(--card-w) * .27); margin-top: 2px; }
+.card svg { display: block; width: 100%; height: 100%; fill: currentColor; }
+.card .pip { position: absolute; inset: 0; display: grid; place-items: center; }
+.card .pip svg { width: calc(var(--card-w) * .42); height: calc(var(--card-w) * .42); }
+.card .pip.ace svg { width: calc(var(--card-w) * .6); height: calc(var(--card-w) * .6); }
+.card .face { position: absolute; inset: 16% 10% 16% 34%; border-radius: 4px; display: grid; place-items: center; font-size: calc(var(--card-w) * .42); font-weight: 700;
   background: linear-gradient(160deg, rgba(242, 201, 76, .35), rgba(242, 201, 76, .08)); border: 1.5px solid currentColor; }
-.card .face::after { content: attr(data-suit); position: absolute; bottom: 3px; font-size: calc(var(--card-w) * .18); }
+.card .face::after { content: attr(data-suit); position: absolute; bottom: 2px; font: calc(var(--card-w) * .2)/1 "Segoe UI Symbol", Arial, sans-serif; }
 .card .face::before { content: '♛'; position: absolute; top: 2px; font-size: calc(var(--card-w) * .16); opacity: .8; }
 .card.back { background:
   repeating-linear-gradient(45deg, rgba(255, 255, 255, .12) 0 3px, transparent 3px 9px),
@@ -182,7 +186,7 @@ button { font: inherit; cursor: pointer; }
 @keyframes float { 0% { opacity: 0; transform: translate(-50%, 10px) scale(.6); } 15% { opacity: 1; transform: translate(-50%, 0) scale(1.15); } 80% { opacity: 1; } 100% { opacity: 0; transform: translate(-50%, -50px); } }
 @keyframes shake { 20%, 60% { transform: translateX(-8px); } 40%, 80% { transform: translateX(8px); } }
 @keyframes pulse { to { transform: scale(1.12); } }
-@media (max-height: 640px) { :root { --card-w: 62px; --card-h: 88px; } .pile { height: 150px; } }
+@media (max-height: 640px) { :root { --card-w: 66px; --card-h: 94px; } .pile { height: 150px; } }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
 .results .pays .tg { color: var(--gold); font-weight: 800; }
 
@@ -193,3 +197,4 @@ button { font: inherit; cursor: pointer; }
 .hand .card.grab { transition: none !important; cursor: grabbing; box-shadow: 0 0 0 2px rgba(255, 255, 255, .8), 0 18px 34px rgba(0, 0, 0, .55); }
 .how ul { margin: 4px 0 0; padding-left: 18px; }
 .how li { margin: 3px 0; }
+.reveal .card .br { display: none; }

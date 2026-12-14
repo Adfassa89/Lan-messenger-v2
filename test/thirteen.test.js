@@ -146,3 +146,70 @@ test('each player only sees their own cards', () => {
   assert.ok(!JSON.stringify(v).includes(JSON.stringify(m.game.hands.a)) || m.game.winner);
   assert.strictEqual(v.game.counts.a, 13);
 });
+
+test('a 2 in a straight only when the host allows it; A2345 < 23456 < 34567', () => {
+  const a2345 = cs('AD', '2C', '3H', '4S', '5D');
+  const s23456 = cs('2D', '3C', '4H', '5S', '6D');
+  const s34567 = cs('3D', '4C', '5H', '6S', '7D');
+  assert.strictEqual(T.classify(a2345), null);
+  assert.strictEqual(T.classify(s23456, { two: 'none' }), null);
+  assert.strictEqual(T.classify(s23456, { two: '23456' }).type, 'straight');
+  assert.strictEqual(T.classify(a2345, { two: '23456' }), null);
+  assert.strictEqual(T.classify(a2345, { two: 'A2345' }).type, 'straight');
+  assert.strictEqual(T.classify(s23456, { two: 'A2345' }), null);
+  const both = { two: 'both' };
+  assert.strictEqual(T.classify(cs('KD', 'AC', '2H', '3S', '4D'), both), null, 'no wrapping round');
+  assert.strictEqual(T.classify(cs('JD', 'QC', 'KH', 'AS', '2D'), both), null);
+  const k = (x) => T.classify(x, both);
+  assert.ok(T.beats(k(s23456), k(a2345)));
+  assert.ok(T.beats(k(s34567), k(s23456)));
+  assert.ok(!T.beats(k(a2345), k(s34567)));
+  assert.strictEqual(T.classify(cs('2H', '3H', '4H', '5H', '6H'), both).type, 'straightflush');
+});
+
+test('a pass skips only that turn: the player can play again when it comes back round', () => {
+  const m = new T.Match(players.slice(0, 3), { seed: 7 });
+  m.deal(0);
+  const g = m.game;
+  if (g.winner) return;
+  const [p1, p2, p3] = [g.turn, m.after(g.turn), m.after(m.after(g.turn))];
+  assert.ok(m.play(p1, [g.mustPlay]).ok);
+  assert.ok(m.play(p2, []).ok, 'p2 passes');
+  assert.strictEqual(g.turn, p3);
+  // p3 beats the table with their highest card; p1 passes; it is p2's turn again (not skipped).
+  assert.ok(m.play(p3, [g.hands[p3][g.hands[p3].length - 1]]).ok);
+  assert.ok(m.play(p1, []).ok);
+  assert.strictEqual(g.turn, p2, 'p2 gets a turn again after a new play');
+  assert.ok(m.play(p2, []).ok);
+  assert.strictEqual(g.turn, p3, 'everyone else passed: p3 starts a new trick');
+  assert.strictEqual(g.table, null);
+});
+
+test('the old rule (host option): a pass keeps you out until the next trick', () => {
+  const m = new T.Match(players.slice(0, 3), { seed: 7, passOut: true });
+  m.deal(0);
+  const g = m.game;
+  if (g.winner) return;
+  const [p1, p2, p3] = [g.turn, m.after(g.turn), m.after(m.after(g.turn))];
+  m.play(p1, [g.mustPlay]);
+  m.play(p2, []);
+  m.play(p3, [g.hands[p3][g.hands[p3].length - 1]]);
+  m.play(p1, []);
+  assert.strictEqual(g.turn, p3, 'p2 sits out, so p3 leads again');
+  assert.strictEqual(g.table, null);
+});
+
+test('a player leaving on their turn, or after playing, does not stall the trick', () => {
+  const m = new T.Match(players.slice(0, 3), { seed: 7 });
+  m.deal(0);
+  const g = m.game;
+  if (g.winner) return;
+  const [p1, p2, p3] = [g.turn, m.after(g.turn), m.after(m.after(g.turn))];
+  m.play(p1, [g.mustPlay]);
+  m.leave(p1);
+  assert.strictEqual(g.turn, p2);
+  m.play(p2, []);
+  m.play(p3, []);
+  assert.strictEqual(g.table, null, 'everyone left passed: new trick');
+  assert.ok([p2, p3].includes(g.turn));
+});

@@ -16,7 +16,8 @@ let info = null;
 let isHost = false;
 let me = null;
 let players = []; // lobby: [{ id, name }] in seat order
-let settings = { end: 'limit', limit: 30, minutes: 60, rate: 0, turnTime: 30 };
+let settings = { end: 'limit', limit: 30, minutes: 60, rate: 0, turnTime: 30, two: 'none', passOut: 0 };
+let pending = false; // a play or pass is on its way to the host
 let started = false;
 let match = null; // host only
 let view = null; // what this player sees
@@ -55,18 +56,36 @@ async function loadAvatars(ids) {
 }
 
 // ------------------------------------------------------------------ cards
+// The suits drawn as shapes (♦ ♣ ♥ ♠), so they are big and clear whatever fonts the PC has.
+const SUIT_PATHS = [
+  'M50 3 88 50 50 97 12 50z',
+  'M50 4a21 21 0 0 0-20 28 21 21 0 1 0 14 34q-1 14-12 30h36Q57 80 56 66a21 21 0 1 0 14-34A21 21 0 0 0 50 4z',
+  'M50 94C29 75 5 57 5 31 5 16 16 6 30 6c9 0 16 5 20 13 4-8 11-13 20-13 14 0 25 10 25 25 0 26-24 44-45 63z',
+  'M50 3C38 22 7 38 7 62c0 14 11 24 25 24 7 0 12-3 15-7q-1 10-12 18h30q-11-8-12-18c3 4 8 7 15 7 14 0 25-10 25-24C93 38 62 22 50 3z',
+];
+const suitSvg = (n) => `<svg viewBox="0 0 100 100" aria-hidden="true"><path d="${SUIT_PATHS[n]}"/></svg>`;
+
 function cardHtml(c, cls = '') {
   if (c === null || c === undefined) return `<div class="card back ${cls}"></div>`;
   const r = RANKS[rank(c)];
   const s = SUITS[suit(c)];
+  const sv = suitSvg(suit(c));
   const red = suit(c) === 0 || suit(c) === 2;
-  const middle = ['J', 'Q', 'K'].includes(r) ? `<span class="face" data-suit="${s}">${r}</span>` : r === 'A' ? `<span class="pip" style="font-size:calc(var(--card-w) * .75)">${s}</span>` : `<span class="pip">${s}</span>`;
-  return `<div class="card${red ? ' red' : ''} ${cls}" data-c="${c}"><span class="tl"><b>${r}</b><i>${s}</i></span>${middle}<span class="br"><b>${r}</b><i>${s}</i></span></div>`;
+  const middle = ['J', 'Q', 'K'].includes(r) ? `<span class="face" data-suit="${s}">${r}</span>` : `<span class="pip${r === 'A' ? ' ace' : ''}">${sv}</span>`;
+  return `<div class="card${red ? ' red' : ''} ${cls}" data-c="${c}" title="${cardName(c)}"><span class="tl"><b>${r}</b><i>${sv}</i></span>${middle}<span class="br"><b>${r}</b><i>${sv}</i></span></div>`;
 }
 const COMBO = { single: 'Single', pair: 'Pair', triple: 'Three of a kind', straight: 'Straight', flush: 'Flush', fullhouse: 'Full house', four: 'Four of a kind', straightflush: 'Straight flush' };
 const comboName = (type) => t(COMBO[type] || type);
 
 // ------------------------------------------------------------------ lobby
+function twoRule(two) {
+  return {
+    '23456': t('A 2 can be in a straight only as 2-3-4-5-6 (the lowest straight).'),
+    A2345: t('A 2 can be in a straight only as A-2-3-4-5 (the lowest straight).'),
+    both: t('A 2 can be in a straight as A-2-3-4-5 (lowest) or 2-3-4-5-6.'),
+  }[two] || t('A 2 cannot be in a straight.');
+}
+
 function renderLobby() {
   $('lobbySub').textContent = isHost
     ? t('Players join from the chat. 2 – 4 players; start when everyone is in.')
@@ -87,20 +106,27 @@ function renderLobby() {
   seg('timeSeg', 'minutes', [[30, t('{n} min', { n: 30 })], [60, t('{n} h', { n: 1 })], [90, t('{n} h', { n: 1.5 })], [120, t('{n} h', { n: 2 })]]);
   seg('rateSeg', 'rate', [[0, t('Off')], [100, '100₮'], [200, '200₮'], [500, '500₮'], [1000, '1000₮']]);
   seg('turnSeg', 'turnTime', [[0, t('Off')], [20, '20 s'], [30, '30 s'], [45, '45 s']]);
+  seg('twoSeg', 'two', [['none', t('No')], ['23456', '2-3-4-5-6'], ['A2345', 'A-2-3-4-5'], ['both', t('Both')]]);
+  seg('passSeg', 'passOut', [[0, t('That turn only')], [1, t('Until the next trick')]]);
   $('limitRow').classList.toggle('hidden', settings.end !== 'limit');
   $('timeRow').classList.toggle('hidden', settings.end !== 'time');
   $('lobbyRules').textContent = [
     settings.end === 'limit' ? t('Whoever reaches {n} points is out; the last player left wins.', { n: settings.limit }) : t('Play for {n} minutes; the lowest points wins.', { n: settings.minutes }),
     settings.rate ? t('Each point is worth {n}₮.', { n: settings.rate }) : '',
     settings.turnTime ? t('{n} s per turn.', { n: settings.turnTime }) : '',
+    twoRule(settings.two),
+    settings.passOut ? t('A pass keeps you out until the next trick.') : t('A pass skips only that turn.'),
   ].filter(Boolean).join(' ');
   $('btnStart').classList.toggle('hidden', !isHost);
   $('btnStart').disabled = players.length < 2;
   $('btnStart').textContent = players.length < 2 ? t('Waiting for players…') : t('Deal the cards ({n} players)', { n: players.length });
   $('howText').innerHTML = [
     t('Cards from low to high: 3 4 5 6 7 8 9 10 J Q K A 2. Suits from low to high: ♦ ♣ ♥ ♠.'),
-    t('Play one card, a pair, three of a kind, or five cards: straight, flush, full house, four of a kind + 1, straight flush (each beats the one before). A 2 cannot be in a straight.'),
-    t('Beat the cards on the table with the same number of cards, higher – or pass. When everyone passes, the last player starts again with anything.'),
+    t('Play one card, a pair, three of a kind, or five cards: straight, flush, full house, four of a kind + 1, straight flush (each beats the one before).'),
+    twoRule(settings.two),
+    t('Play goes round clockwise (to your left).'),
+    t('Beat the cards on the table with the same number of cards, higher – or pass. When everyone else passes, the last player starts again with anything.'),
+    settings.passOut ? t('A pass keeps you out until the next trick.') : t('A pass skips only that turn: you can play again when it comes back to you.'),
     t('Whoever holds 3♦ (or the lowest card) starts the first game and must play it. The winner of a game starts the next.'),
     t('The first to play all their cards wins the game. The others get 1 point per card left, double with 10 or more, triple with all 13. Being dealt 13 different ranks wins at once.'),
   ].map((x) => `<p>${esc(x)}</p>`).join('') + `<p><b>${esc(t('Controls'))}</b></p><ul>${[
@@ -117,7 +143,7 @@ $('lobbyOpts').addEventListener('click', (e) => {
   const b = e.target.closest('[data-k]');
   if (!b || !isHost) return;
   const k = b.dataset.k;
-  settings[k] = k === 'end' ? b.dataset.v : Number(b.dataset.v);
+  settings[k] = k === 'end' || k === 'two' ? b.dataset.v : Number(b.dataset.v);
   renderLobby();
   toAll({ kind: 'th-lobby', players, settings });
 });
@@ -177,7 +203,7 @@ function hostAct(id, d) {
   if (d.next && id === me) { nextGame(); return; }
   const r = match.play(id, d.pass ? [] : (Array.isArray(d.play) ? d.play.map(Number) : []), Date.now());
   if (r.error) {
-    if (id === me) showError(r.error);
+    if (id === me) { pending = false; showError(r.error); }
     else send(id, { kind: 'th-err', error: r.error });
   }
   broadcast();
@@ -231,12 +257,21 @@ api.on(({ type, payload }) => {
   } else if (d.kind === 'th-view') {
     if (!started) enterTable();
     onView(d.v, d.fx || []);
-  } else if (d.kind === 'th-err') showError(d.error);
+  } else if (d.kind === 'th-err') { pending = false; updateButtons(); showError(d.error); }
   else if (d.kind === 'th-full') $('lobbySub').textContent = t('This table is full or the match has already started.');
   else if (d.kind === 'th-closed') { toast(t('{name} closed the table.', { name: info.hostName })); }
 });
 
+// One play or pass at a time: the buttons stay off until the host answers,
+// so a double-click or a held key cannot pass twice.
 function act(d) {
+  if (d.play || d.pass) {
+    if (pending) return;
+    pending = true;
+    clearTimeout(act.timer);
+    act.timer = setTimeout(() => { pending = false; updateButtons(); }, 3000); // the host did not answer
+    updateButtons();
+  }
   if (isHost) hostAct(me, d);
   else toHost({ kind: 'th-act', ...d });
 }
@@ -244,6 +279,8 @@ function act(d) {
 // ------------------------------------------------------------------ view updates
 let prevView = null;
 function onView(v, fx) {
+  pending = false;
+  clearTimeout(act.timer);
   clockSkew = v.now - Date.now();
   for (const p of v.players) if (!names[p.id]) names[p.id] = p.name;
   loadAvatars(v.players.map((p) => p.id));
@@ -304,9 +341,10 @@ function effect(e, sources) {
 }
 
 // ------------------------------------------------------------------ render
-// Seats around the table, counting from you (bottom), in play order.
+// Seats around the table, counting from you (bottom), in play order: clockwise
+// (you → left → top → right), the same on every player's screen.
 function seatSpots(n) {
-  return { 1: [], 2: ['top'], 3: ['right', 'left'], 4: ['right', 'top', 'left'] }[n] || ['right', 'top', 'left'];
+  return { 1: [], 2: ['top'], 3: ['left', 'right'], 4: ['left', 'top', 'right'] }[n] || ['left', 'top', 'right'];
 }
 // Seats hug the table's edge: top centred, left and right anchored to their side.
 function seatStyle(spot) {
@@ -415,8 +453,8 @@ function updateButtons() {
   const myTurn = !!(g && !g.winner && g.turn === me && !view.over);
   const sel = [...selected];
   const check = checkPlay(sel);
-  $('btnPlay').disabled = !myTurn || !check.ok;
-  $('btnPass').disabled = !myTurn || !g.table;
+  $('btnPlay').disabled = pending || !myTurn || !check.ok;
+  $('btnPass').disabled = pending || !myTurn || !g.table;
   $('btnClear').disabled = !sel.length;
   $('btnSort').textContent = t('Sort');
   $('btnSort').title = sortMode === 'rank' ? t('Sort by suit') : t('Sort by rank');
@@ -432,11 +470,12 @@ function updateButtons() {
 function checkPlay(cards) {
   const g = view && view.game;
   if (!g || !cards.length) return { ok: false, msg: '' };
-  const combo = classify(cards);
+  const rules = view.rules || {};
+  const combo = classify(cards, rules);
   if (!combo) return { ok: false, msg: t('Not a valid combination') };
   if (g.mustPlay !== null && !cards.includes(g.mustPlay)) return { ok: false, msg: t('The first play must include {card}', { card: cardName(g.mustPlay) }) };
   if (g.table) {
-    const tc = classify(g.table.cards);
+    const tc = classify(g.table.cards, rules);
     if (tc.n !== combo.n) return { ok: false, msg: t('Play {n} cards to beat the table', { n: tc.n }) };
     if (!beats(combo, tc)) return { ok: false, msg: t('Too low – {name} on the table is higher', { name: comboName(tc.type) }) };
   }
@@ -732,10 +771,17 @@ $('btnSort').onclick = () => {
 };
 document.addEventListener('keydown', (e) => {
   if (!started) return;
-  if (e.key === 'Enter' && !$('btnPlay').disabled) $('btnPlay').click();
-  else if ((e.key === 'p' || e.key === 'P' || e.code === 'KeyP') && !$('btnPass').disabled) $('btnPass').click();
+  const play = e.key === 'Enter';
+  const pass = e.key === 'p' || e.key === 'P' || e.code === 'KeyP';
+  // Enter or Space on a button you clicked before would press it again (a second pass): never.
+  if (play || pass || e.key === ' ') e.preventDefault();
+  if (e.repeat) return; // a held key acts once
+  if (play && !$('btnPlay').disabled) $('btnPlay').click();
+  else if (pass && !$('btnPass').disabled) $('btnPass').click();
   else if (e.key === 'Escape') $('btnClear').click();
 });
+// The buttons never keep the keyboard focus.
+for (const b of document.querySelectorAll('.actions button')) b.addEventListener('mousedown', (e) => e.preventDefault());
 $('btnScores').onclick = () => {
   if (!view) return;
   $('modalCard').innerHTML = `<h2 style="color:var(--gold);margin:0 0 10px">${esc(t('Scores'))}</h2>${standingsTable(view, null)}

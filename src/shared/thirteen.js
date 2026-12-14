@@ -2,8 +2,12 @@
 // "13" (Big 2) as played here: 2 – 4 players, 13 cards each.
 //  - Ranks 3 < 4 < … < K < A < 2; suits ♦ < ♣ < ♥ < ♠ (3♦ is the lowest card).
 //  - Plays: a single, a pair, three of a kind, or five cards: straight < flush
-//    < full house < four of a kind (+1) < straight flush. A 2 cannot be part of
-//    a straight. You beat the table with the same number of cards, higher.
+//    < full house < four of a kind (+1) < straight flush. By default a 2
+//    cannot be part of a straight; the host can allow 2-3-4-5-6 and/or
+//    A-2-3-4-5 (the lowest straights). You beat the table with the same
+//    number of cards, higher.
+//  - Play goes round clockwise. A pass skips only that turn (the host can
+//    choose the old rule: a pass keeps you out until the next trick).
 //  - Whoever holds the lowest card starts the first game and must play it;
 //    after that the last winner starts with anything. When everyone else
 //    passes, the last player to play starts a new trick.
@@ -26,8 +30,22 @@
   const name = (c) => `${RANKS[rank(c)]}${SUITS[suit(c)]}`;
   const FIVE = ['straight', 'flush', 'fullhouse', 'four', 'straightflush'];
 
+  // Which straights with a 2 count: 'none', '23456', 'A2345' or 'both'.
+  const TWO_STRAIGHTS = ['none', '23456', 'A2345', 'both'];
+  // The top card of a straight (as ranks low to high), or -1 if it is not one.
+  // rs is sorted; returns the index in rs of the top card.
+  function straightTop(rs, two) {
+    const run = rs.every((r, i) => i === 0 || r === rs[i - 1] + 1);
+    if (run && !rs.includes(12)) return 4;
+    const k = rs.join(',');
+    if ((two === '23456' || two === 'both') && k === '0,1,2,3,12') return 3; // top card: the 6
+    if ((two === 'A2345' || two === 'both') && k === '0,1,2,11,12') return 2; // top card: the 5
+    return -1;
+  }
+
   // What a set of cards is, or null if it is not a valid play.
-  function classify(cards) {
+  // rules: { two: which straights with a 2 count (see TWO_STRAIGHTS) }
+  function classify(cards, rules = {}) {
     const cs = [...cards].sort((a, b) => a - b);
     const n = cs.length;
     if (!n || new Set(cs).size !== n || cs.some((c) => !(c >= 0 && c < 52))) return null;
@@ -38,15 +56,16 @@
     if (n === 3) return same ? { type: 'triple', n, key: [rs[0]] } : null;
     if (n !== 5) return null;
     const flush = cs.every((c) => suit(c) === suit(cs[0]));
-    const straight = !rs.includes(12) && rs.every((r, i) => i === 0 || r === rs[i - 1] + 1);
+    const top = straightTop(rs, rules.two);
+    const straight = top >= 0;
     const counts = {};
     for (const r of rs) counts[r] = (counts[r] || 0) + 1;
     const groups = Object.entries(counts).map(([r, k]) => [Number(r), k]).sort((a, b) => b[1] - a[1] || b[0] - a[0]);
-    if (straight && flush) return { type: 'straightflush', n, cat: 4, key: [cs[4]] };
+    if (straight && flush) return { type: 'straightflush', n, cat: 4, key: [cs[top]] };
     if (groups[0][1] === 4) return { type: 'four', n, cat: 3, key: [groups[0][0]] };
     if (groups[0][1] === 3 && groups[1][1] === 2) return { type: 'fullhouse', n, cat: 2, key: [groups[0][0]] };
     if (flush) return { type: 'flush', n, cat: 1, key: [...rs].reverse().concat(suit(cs[0])) };
-    if (straight) return { type: 'straight', n, cat: 0, key: [cs[4]] };
+    if (straight) return { type: 'straight', n, cat: 0, key: [cs[top]] };
     return null;
   }
 
@@ -101,7 +120,8 @@
 
   class Match {
     // players: [{ id, name }] in seat order.
-    // opts: { end: 'limit' | 'time', limit, minutes, rate, turnTime (s, 0 = off), seed, now }
+    // opts: { end: 'limit' | 'time', limit, minutes, rate, turnTime (s, 0 = off), seed, now,
+    //         two: straights with a 2 ('none' …), passOut: a pass keeps you out until the next trick }
     constructor(players, opts = {}) {
       this.players = players.map((p) => ({ id: p.id, name: p.name }));
       this.end = opts.end === 'time' ? 'time' : 'limit';
@@ -109,6 +129,8 @@
       this.minutes = Number(opts.minutes) || 60;
       this.rate = Number(opts.rate) || 0;
       this.turnTime = Number(opts.turnTime) || 0;
+      this.rules = { two: TWO_STRAIGHTS.includes(opts.two) ? opts.two : 'none' };
+      this.passOut = !!opts.passOut;
       this.rand = mulberry(opts.seed || 1);
       this.started = opts.now || Date.now();
       this.totals = Object.fromEntries(this.players.map((p) => [p.id, 0]));
@@ -178,7 +200,7 @@
         return { ok: true };
       }
       if (!cards.every((c) => hand.includes(c))) return { error: 'You do not have those cards' };
-      const combo = classify(cards);
+      const combo = classify(cards, this.rules);
       if (!combo) return { error: 'That is not a valid combination' };
       if (g.mustPlay !== null && !cards.includes(g.mustPlay)) return { error: `The first play must include ${name(g.mustPlay)}` };
       if (g.table && !beats(combo, g.table)) return { error: g.table.n !== combo.n ? `Play ${g.table.n} card(s) to beat the table` : 'Your cards must be higher' };
@@ -187,6 +209,7 @@
       g.table = combo;
       g.table.cards = [...cards].sort((a, b) => a - b);
       g.tableBy = id;
+      if (!this.passOut) g.passed = []; // passes count again from this play
       g.log.push({ id, cards: g.table.cards, type: combo.type });
       this.fx({ e: 'play', id, cards: g.table.cards, type: combo.type, left: g.hands[id].length });
       if (!g.hands[id].length) { this.endGame(id, now, false); return { ok: true }; }
@@ -194,28 +217,40 @@
       return { ok: true };
     }
 
+    // The seat after id, going round the table (clockwise on everyone's screen), skipping those who left.
+    after(id) {
+      const g = this.game;
+      const n = g.seats.length;
+      let i = g.seats.indexOf(id);
+      for (let k = 0; k < n; k++) {
+        i = (i + 1) % n;
+        if (!this.gone.has(g.seats[i])) return g.seats[i];
+      }
+      return id;
+    }
+
     next(now) {
       const g = this.game;
       const seats = g.seats.filter((s) => !this.gone.has(s));
-      let i = seats.indexOf(g.turn);
-      for (let k = 0; k < seats.length; k++) {
-        i = (i + 1) % seats.length;
-        const s = seats[i];
-        if (s === g.tableBy) {
-          // Everyone else passed: the last player starts a new trick.
+      g.turnStart = now;
+      if (g.table) {
+        // Everyone else passed since the last play: that player starts a new trick.
+        const others = seats.filter((s) => s !== g.tableBy);
+        if (others.every((s) => g.passed.includes(s))) {
+          const lead = seats.includes(g.tableBy) ? g.tableBy : this.after(g.turn);
           g.table = null;
           g.tableBy = null;
           g.passed = [];
-          g.turn = s;
-          g.leader = s;
-          g.turnStart = now;
-          this.fx({ e: 'trick', id: s });
+          g.turn = lead;
+          g.leader = lead;
+          this.fx({ e: 'trick', id: lead });
           return;
         }
-        if (!g.passed.includes(s)) { g.turn = s; g.turnStart = now; return; }
       }
-      // Only the leader is left (others passed or gone).
-      g.table = null; g.tableBy = null; g.passed = []; g.turnStart = now;
+      // The next player. With the old rule, those who passed sit out until the next trick.
+      let s = this.after(g.turn);
+      if (this.passOut) for (let k = 0; k < seats.length && g.passed.includes(s); k++) s = this.after(s);
+      g.turn = s;
     }
 
     endGame(winner, now, dragon) {
@@ -298,6 +333,7 @@
       const g = this.game;
       const v = {
         round: this.round, end: this.end, limit: this.limit, minutes: this.minutes, rate: this.rate, turnTime: this.turnTime,
+        rules: this.rules, passOut: this.passOut,
         started: this.started, now, totals: this.totals, wins: this.wins, out: [...this.out], gone: [...this.gone],
         tiebreak: this.tiebreak, over: this.over, history: this.history.slice(-30),
         players: this.players,
@@ -322,7 +358,7 @@
     }
   }
 
-  const Thirteen = { Match, classify, beats, penalty, settle, isDragon, rank, suit, name, RANKS, SUITS, FIVE };
+  const Thirteen = { Match, TWO_STRAIGHTS, classify, beats, penalty, settle, isDragon, rank, suit, name, RANKS, SUITS, FIVE };
   if (typeof module !== 'undefined' && module.exports) module.exports = Thirteen;
   else root.Thirteen = Thirteen;
 }(typeof window !== 'undefined' ? window : globalThis));
