@@ -65,13 +65,54 @@ const SUIT_PATHS = [
 ];
 const suitSvg = (n) => `<svg viewBox="0 0 100 100" aria-hidden="true"><path d="${SUIT_PATHS[n]}"/></svg>`;
 
+// Classic playing-card faces: the usual pip layouts (lower pips upside down),
+// and framed court pictures (J, Q, K) mirrored top and bottom.
+const L = 35, C = 50, R = 65;
+const PIPS = {
+  2: [[C, 20], [C, 80]],
+  3: [[C, 20], [C, 50], [C, 80]],
+  4: [[L, 20], [R, 20], [L, 80], [R, 80]],
+  5: [[L, 20], [R, 20], [C, 50], [L, 80], [R, 80]],
+  6: [[L, 20], [R, 20], [L, 50], [R, 50], [L, 80], [R, 80]],
+  7: [[L, 20], [R, 20], [C, 35], [L, 50], [R, 50], [L, 80], [R, 80]],
+  8: [[L, 20], [R, 20], [C, 35], [L, 50], [R, 50], [C, 65], [L, 80], [R, 80]],
+  9: [[L, 20], [R, 20], [L, 40], [R, 40], [C, 50], [L, 60], [R, 60], [L, 80], [R, 80]],
+  10: [[L, 20], [R, 20], [C, 30], [L, 40], [R, 40], [L, 60], [R, 60], [C, 70], [L, 80], [R, 80]],
+};
+// One half of a court picture (drawn for a 100 x 70 box, shown 1.45x in a 100 x 180 frame; the other half is the same turned round).
+function courtHalf(r, su, red) {
+  const robe = red ? ['#c8202e', '#2b4a9b'] : ['#2b4a9b', '#c8202e'];
+  const ink = red ? '#c8202e' : '#1c1f24';
+  const head = r === 'J'
+    ? '<path d="M37 27q13-12 26 0v4H37z" fill="#2b4a9b"/><path d="M60 22q8-4 9 6" stroke="#e8b923" stroke-width="2" fill="none"/>'
+    : `<path d="M36 25 39 12 45 20 50 9 55 20 61 12 64 25z" fill="#e8b923" stroke="#8a6200" stroke-width="1"/><circle cx="50" cy="12" r="1.8" fill="${robe[0]}"/>`;
+  const hair = r === 'Q' ? '<path d="M38 30q-4 16 2 26h4V32zM62 30q4 16-2 26h-4V32z" fill="#e8b923"/>'
+    : r === 'K' ? '<path d="M42 39q8 12 16 0v4q-8 10-16 0z" fill="#8a5a2b"/>' : '<path d="M39 30q-2 8 1 12M61 30q2 8-1 12" stroke="#8a5a2b" stroke-width="3" fill="none"/>';
+  return `<g>${hair}<circle cx="50" cy="35" r="9.5" fill="#f6d7b0" stroke="#a0784c" stroke-width=".8"/>${head}
+    <circle cx="46.5" cy="34" r="1" fill="#333"/><circle cx="53.5" cy="34" r="1" fill="#333"/><path d="M47 40q3 2 6 0" stroke="#a0504c" stroke-width="1" fill="none"/>
+    <path d="M8 70 12 57Q18 46 38 46h24q20 0 26 11l4 13z" fill="${robe[0]}"/><path d="M12 62q8-4 14 2M88 62q-8-4-14 2" stroke="#e8b923" stroke-width="2" fill="none"/><path d="M38 46h24l-4 24H42z" fill="${robe[1]}"/>
+    <path d="M38 46q12 8 24 0" stroke="#e8b923" stroke-width="3" fill="none"/><path d="M50 52v18" stroke="#e8b923" stroke-width="2"/>
+    <g transform="translate(20 52) scale(.15)" fill="${ink}" stroke="#fff" stroke-width="8"><path d="${SUIT_PATHS[su]}"/></g></g>`;
+}
+function courtSvg(r, su, red) {
+  const half = courtHalf(r, su, red);
+  const top = `<g transform="translate(-22.5 -11.5) scale(1.45)">${half}</g>`;
+  const line = red ? '#c8202e' : '#1c1f24';
+  return `<svg class="court" viewBox="0 0 100 180" aria-hidden="true"><defs><clipPath id="cc"><rect x="2" y="2" width="96" height="176" rx="4"/></clipPath></defs>
+    <rect x="1" y="1" width="98" height="178" rx="4" fill="#fbf6e6"/><g clip-path="url(#cc)">${top}<g transform="rotate(180 50 90)">${top}</g></g>
+    <path d="M4 90h92" stroke="${line}" stroke-width="1" opacity=".5"/><rect x="2" y="2" width="96" height="176" rx="4" fill="none" stroke="${line}" stroke-width="2.5"/></svg>`;
+}
+
 function cardHtml(c, cls = '') {
   if (c === null || c === undefined) return `<div class="card back ${cls}"></div>`;
   const r = RANKS[rank(c)];
-  const s = SUITS[suit(c)];
-  const sv = suitSvg(suit(c));
-  const red = suit(c) === 0 || suit(c) === 2;
-  const middle = ['J', 'Q', 'K'].includes(r) ? `<span class="face" data-suit="${s}">${r}</span>` : `<span class="pip${r === 'A' ? ' ace' : ''}">${sv}</span>`;
+  const su = suit(c);
+  const sv = suitSvg(su);
+  const red = su === 0 || su === 2;
+  let middle;
+  if (['J', 'Q', 'K'].includes(r)) middle = courtSvg(r, su, red);
+  else if (r === 'A') middle = `<span class="pip ace">${sv}</span>`;
+  else middle = PIPS[r === '10' ? 10 : Number(r)].map(([x, y]) => `<span class="pip${y > 50 ? ' flip' : ''}" style="left:${x}%;top:${y}%">${sv}</span>`).join('');
   return `<div class="card${red ? ' red' : ''} ${cls}" data-c="${c}" title="${cardName(c)}"><span class="tl"><b>${r}</b><i>${sv}</i></span>${middle}<span class="br"><b>${r}</b><i>${sv}</i></span></div>`;
 }
 const COMBO = { single: 'Single', pair: 'Pair', triple: 'Three of a kind', straight: 'Straight', flush: 'Flush', fullhouse: 'Full house', four: 'Four of a kind', straightflush: 'Straight flush' };

@@ -86,29 +86,28 @@ button { font: inherit; cursor: pointer; }
 .reveal .card:first-child { margin-left: 0; }
 .pts { position: absolute; left: 50%; top: 40%; transform: translateX(-50%); font: 900 30px/1 "Segoe UI Black", "Segoe UI", sans-serif; color: #ff6a5a; text-shadow: 0 3px 0 #5a0a06, 0 0 16px rgba(255, 90, 70, .6); animation: float 2.4s ease-out forwards; pointer-events: none; z-index: 8; }
 
-/* The cards. */
-.card { position: relative; width: var(--card-w); height: var(--card-h); border-radius: 8px; background: linear-gradient(160deg, #ffffff, #f1efe8); color: var(--black);
-  box-shadow: 0 1px 0 rgba(255, 255, 255, .7) inset, 0 4px 10px rgba(0, 0, 0, .35); font-family: "Georgia", "Times New Roman", serif; overflow: hidden; flex: none; }
-.card.red { color: var(--red); }
-.card .tl, .card .br { position: absolute; display: grid; justify-items: center; line-height: .95; }
-.card .tl { top: 4px; left: 4px; width: 30%; }
-.card .br { bottom: 4px; right: 4px; width: 30%; transform: rotate(180deg); }
-/* The corner is what shows when cards overlap in your hand: a big number and a big suit under it. */
-.card .tl b, .card .br b { font-size: calc(var(--card-w) * .28); font-weight: 800; letter-spacing: -1.5px; }
-.card .tl i, .card .br i { display: block; width: calc(var(--card-w) * .27); height: calc(var(--card-w) * .27); margin-top: 2px; }
+/* The cards: a classic deck. White with a fine grey edge, a clean index in two
+   corners (the top one is what shows when cards overlap in your hand), the
+   usual pip layouts, framed court pictures and a blue patterned back. */
+.card { position: relative; width: var(--card-w); height: var(--card-h); border-radius: calc(var(--card-w) * .08); background: #fff; color: #161616;
+  border: 1px solid rgba(0, 0, 0, .22); box-shadow: 0 1px 2px rgba(0, 0, 0, .18), 0 4px 10px rgba(0, 0, 0, .28); font-family: "Segoe UI", Arial, sans-serif; overflow: hidden; flex: none; }
+.card.red { color: #d0101a; }
+.card .tl, .card .br { position: absolute; display: grid; justify-items: center; width: 22%; line-height: 1; z-index: 1; }
+.card .tl { top: 5%; left: 3%; }
+.card .br { bottom: 5%; right: 3%; transform: rotate(180deg); }
+.card .tl b, .card .br b { font-size: calc(var(--card-w) * .24); font-weight: 600; letter-spacing: calc(var(--card-w) * -.025); }
+.card .tl i, .card .br i { display: block; width: calc(var(--card-w) * .2); height: calc(var(--card-w) * .2); margin-top: calc(var(--card-w) * .02); }
 .card svg { display: block; width: 100%; height: 100%; fill: currentColor; }
-.card .pip { position: absolute; inset: 0; display: grid; place-items: center; }
-.card .pip svg { width: calc(var(--card-w) * .42); height: calc(var(--card-w) * .42); }
-.card .pip.ace svg { width: calc(var(--card-w) * .6); height: calc(var(--card-w) * .6); }
-.card .face { position: absolute; inset: 16% 10% 16% 34%; border-radius: 4px; display: grid; place-items: center; font-size: calc(var(--card-w) * .42); font-weight: 700;
-  background: linear-gradient(160deg, rgba(242, 201, 76, .35), rgba(242, 201, 76, .08)); border: 1.5px solid currentColor; }
-.card .face::after { content: attr(data-suit); position: absolute; bottom: 2px; font: calc(var(--card-w) * .2)/1 "Segoe UI Symbol", Arial, sans-serif; }
-.card .face::before { content: '♛'; position: absolute; top: 2px; font-size: calc(var(--card-w) * .16); opacity: .8; }
+.card .pip { position: absolute; width: calc(var(--card-w) * .17); height: calc(var(--card-w) * .17); transform: translate(-50%, -50%); }
+.card .pip.flip { transform: translate(-50%, -50%) rotate(180deg); }
+.card .pip.ace { left: 50%; top: 50%; width: calc(var(--card-w) * .5); height: calc(var(--card-w) * .5); }
+.card svg.court { position: absolute; left: 23%; top: 16%; width: 54%; height: 68%; }
 .card.back { background:
-  repeating-linear-gradient(45deg, rgba(255, 255, 255, .12) 0 3px, transparent 3px 9px),
-  repeating-linear-gradient(-45deg, rgba(255, 255, 255, .12) 0 3px, transparent 3px 9px),
-  linear-gradient(160deg, #b8272f, #6e0f17); border: 3px solid #fff; }
-.card.back::after { content: '13'; position: absolute; inset: 0; display: grid; place-items: center; color: rgba(255, 230, 160, .9); font: 900 calc(var(--card-w) * .3) "Segoe UI Black", sans-serif; text-shadow: 0 1px 2px rgba(0, 0, 0, .5); }
+  repeating-linear-gradient(45deg, rgba(255, 255, 255, .16) 0 1px, transparent 1px 6px),
+  repeating-linear-gradient(-45deg, rgba(255, 255, 255, .16) 0 1px, transparent 1px 6px),
+  radial-gradient(ellipse at center, #3a78d8, #1a4294 75%);
+  border: calc(var(--card-w) * .05) solid #fff; box-shadow: 0 0 0 1px rgba(0, 0, 0, .22), 0 4px 10px rgba(0, 0, 0, .28); }
+.card.back::after { content: ''; position: absolute; inset: calc(var(--card-w) * .05); border-radius: calc(var(--card-w) * .04); border: 1px solid rgba(255, 255, 255, .55); }
 
 /* The pile in the middle: the play to beat, older plays dimmed underneath. */
 .pile { position: absolute; left: 50%; top: 45%; transform: translate(-50%, -50%); width: 520px; height: 200px; z-index: 2; pointer-events: none; }
