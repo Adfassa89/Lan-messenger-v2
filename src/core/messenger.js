@@ -1,7 +1,7 @@
 'use strict';
 
 // Group arena games: one PC runs the game, everyone in the group can join.
-const ARENA_GAMES = ['warlock', 'pudgewars', 'thirteen', 'tank'];
+const ARENA_GAMES = ['warlock', 'pudgewars', 'thirteen', 'tank', 'muushig'];
 const DIRECT_ONLY = ['tank']; // two-player games: private chats only
 // Game invites, boards and results are cleared from every chat this long after
 // the game was last played, and all of them when the app is updated.

@@ -230,6 +230,14 @@ const Game = (() => {
         <button class="fbtn wl-join" data-act="game">${esc(t('Join the table'))}</button>
       </div>`;
     }
+    if (msg.game.type === 'muushig') {
+      const host = msg.from === S.me.id ? t('You') : esc(msg.fromName || peerName(msg.from));
+      return `<div class="game-card warlock-card thirteen-card muushig-card">
+        <div class="wl-card-art"><span>🂾</span></div>
+        <div class="gc-head"><div><b>${esc(t('Muushig'))}</b><div class="gc-players">${esc(t('{name} opened a table of Muushig. 2 – 5 players.', { name: host }))}</div></div></div>
+        <button class="fbtn wl-join" data-act="game">${esc(t('Join the table'))}</button>
+      </div>`;
+    }
     if (msg.game.type === 'tank') {
       const host = msg.from === S.me.id ? t('You') : esc(msg.fromName || peerName(msg.from));
       return `<div class="game-card warlock-card tank-card">
@@ -270,7 +278,7 @@ const Game = (() => {
   // ------------------------------------------------------------------ game window
   function show(conv, id) {
     const m = (S.msgs.get(conv) || []).find((x) => x.id === id);
-    if (m && m.game && ['warlock', 'pudgewars', 'thirteen', 'tank'].includes(m.game.type)) {
+    if (m && m.game && ['warlock', 'pudgewars', 'thirteen', 'tank', 'muushig'].includes(m.game.type)) {
       call(api.openWarlock(conv, id));
       return;
     }

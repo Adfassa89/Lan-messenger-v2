@@ -1620,7 +1620,7 @@ async function sendCurrent() {
     Game.gameCommand(S.active, duel);
     return undefined;
   }
-  const arena = { '/warlock': 'warlock', '/pudge': 'pudgewars', '/pudgewars': 'pudgewars', '/13': 'thirteen', '/thirteen': 'thirteen', '/tank': 'tank', '/tanks': 'tank' }[text.toLowerCase()];
+  const arena = { '/warlock': 'warlock', '/pudge': 'pudgewars', '/pudgewars': 'pudgewars', '/13': 'thirteen', '/thirteen': 'thirteen', '/muushig': 'muushig', '/муушиг': 'muushig', '/tank': 'tank', '/tanks': 'tank' }[text.toLowerCase()];
   if (arena) {
     input.value = '';
     autoGrow();

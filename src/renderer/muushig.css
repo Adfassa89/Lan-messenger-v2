@@ -1,0 +1,50 @@
+/* Muushig: built on the 13 table (thirteen.css), with what is different here. */
+.mu-logo { font-size: 52px; }
+.mu-seats { grid-template-columns: repeat(3, 1fr); }
+.mu-seats .seat-item.empty:last-child { grid-column: span 1; }
+
+/* Trumps in the top bar. */
+.trump-tag { display: inline-flex; align-items: center; gap: 6px; color: var(--gold); }
+.suit-ico { display: inline-block; width: 16px; height: 16px; color: #fff; vertical-align: -3px; }
+.suit-ico.red { color: #ff5a5f; }
+.suit-ico svg { display: block; width: 100%; height: 100%; fill: currentColor; }
+.results .suit-ico, .pays .suit-ico { width: 15px; height: 15px; }
+
+/* Seats: cards, status and the dealer's mark. */
+.seat-row { display: flex; align-items: center; gap: 10px; }
+.seat.left .seat-row { flex-direction: row; }
+.seat.right .seat-row { flex-direction: row-reverse; }
+.chip { display: inline-flex; align-items: center; gap: 3px; padding: 3px 10px; border-radius: 12px; background: rgba(0, 0, 0, .38); font-weight: 800; font-size: 12px; white-space: nowrap; }
+.chip.in { color: #b8ffb0; }
+.chip.out { color: #ffb0a8; }
+.chip.tricks { color: var(--gold); }
+.chip.tricks i { width: 8px; height: 11px; border-radius: 2px; background: var(--gold); box-shadow: 0 1px 2px rgba(0, 0, 0, .5); }
+.me-bar .info .chip { margin-top: 4px; justify-self: start; }
+.dealer { position: absolute; right: -6px; top: -6px; width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; background: #fff; color: #1c1f24; font: 900 11px/1 "Segoe UI", sans-serif; box-shadow: 0 2px 6px rgba(0, 0, 0, .45); }
+.bubble.in { color: #1d7a34; }
+.bubble.out { color: #b3242a; }
+
+/* The stock, with the face-up trump card turned sideways under it. */
+.stock { position: absolute; left: calc(50% - 330px); top: 44%; transform: translateY(-50%); width: 120px; height: 130px; z-index: 2; }
+.stock .face-up { position: absolute; left: 24px; top: 22px; transform: rotate(90deg); }
+.stock .pile-backs { position: absolute; left: 0; top: 8px; }
+.stock .pile-backs .card { position: absolute; }
+.stock-label { position: absolute; left: 0; top: 132px; white-space: nowrap; padding: 3px 10px; border-radius: 12px; background: rgba(0, 0, 0, .35); font-weight: 700; font-size: 12px; }
+
+/* The trick in the middle: each card lies towards the player who played it. */
+.trick { position: absolute; inset: 0; pointer-events: none; z-index: 3; }
+.tcard { position: absolute; display: grid; justify-items: center; gap: 4px; transition: filter .3s; }
+.tcard .tname { padding: 1px 8px; border-radius: 10px; background: rgba(0, 0, 0, .45); font-weight: 700; font-size: 11.5px; white-space: nowrap; }
+.tcard.best .card { box-shadow: 0 0 0 3px var(--gold), 0 0 26px rgba(242, 201, 76, .8); }
+
+/* Your hand: cards you may not play are dimmed. */
+.hand .card.no { filter: brightness(.62) saturate(.6); cursor: not-allowed; }
+.hand .card.no:hover { box-shadow: 0 4px 10px rgba(0, 0, 0, .28); }
+
+/* Buttons in the bottom-right corner. */
+.mu-actions { position: absolute; right: 18px; bottom: 16px; z-index: 5; display: flex; gap: 10px; align-items: flex-end; flex-wrap: wrap; justify-content: flex-end; max-width: 460px; }
+.mu-actions .act { height: 58px; min-width: 130px; font-size: 18px; border-radius: 14px; }
+.mu-actions .act.seven { height: 42px; font-size: 13px; min-width: 0; border: 1px solid rgba(242, 201, 76, .5); }
+.mu-actions .act.seven.on { background: linear-gradient(180deg, #2e7d55, #17543a); box-shadow: 0 0 0 2px var(--gold); }
+.res-table td.muted { color: var(--muted); }
+@media (max-width: 1000px) { .stock { left: 22px; top: auto; bottom: 200px; transform: none; } }
