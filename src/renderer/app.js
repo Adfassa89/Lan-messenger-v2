@@ -1010,11 +1010,40 @@ function renderMessages(scrollToEnd, keepOffset) {
     if (i >= list.length - 40) node.classList.add('recent');
     group.append(node);
   }
+  if (S.cmdList && S.cmdList === S.active) inner.append(cmdListNode());
   box.innerHTML = '';
   box.append(inner);
   watchContent(inner);
   if (scrollToEnd || atBottom) { box.scrollTop = box.scrollHeight; atEnd = true; } else if (keepOffset) box.scrollTop = box.scrollHeight - prevHeight + prevTop;
   else box.scrollTop = prevTop;
+}
+
+// The secret commands, for the "/list" card.
+const SECRET_CMDS = [
+  { head: 'Games for two', items: [
+    ['/chess', '/шатар', 'Chess'], ['/checkers', '/даам', 'Checkers'], ['/ttt', '/xo', 'Tic-tac-toe'],
+    ['/c4', '/connect4', 'Connect Four'], ['/tetris', '/тетрис', 'Tetris Battle'], ['/tank', '/tanks', 'Tank (private chats only)']] },
+  { head: 'Group games', items: [
+    ['/13', '/thirteen', '13 card game'], ['/muushig', '/муушиг', 'Muushig'],
+    ['/warlock', '', 'Warlock'], ['/pudge', '/pudgewars', 'Pudge Wars']] },
+  { head: 'Other', items: [['/list', '/жагсаалт', 'This list']] },
+];
+
+function cmdListNode() {
+  const rows = SECRET_CMDS.map((g) => `<div class="cmd-head">${esc(t(g.head))}</div>`
+    + g.items.map(([a, b, what]) => `<div class="cmd-row"><button class="cmd-chip" data-cmd="${esc(a)}">${esc(a)}</button>`
+      + (b ? `<button class="cmd-chip alt" data-cmd="${esc(b)}">${esc(b)}</button>` : '')
+      + `<span class="cmd-what">${esc(t(what))}</span></div>`).join('')).join('');
+  const n = el('div', 'cmd-list', `<div class="cmd-top"><b>${esc(t('Secret commands'))}</b><button class="cmd-close" title="${esc(t('Close'))}">×</button></div>`
+    + `<div class="cmd-note">${esc(t('Only you can see this. Click a command to put it in the message box, then press Enter.'))}</div>${rows}`);
+  n.querySelector('.cmd-close').addEventListener('click', () => { S.cmdList = null; renderMessages(); });
+  n.querySelectorAll('.cmd-chip').forEach((b) => b.addEventListener('click', () => {
+    const input = $('#input');
+    input.value = b.dataset.cmd;
+    autoGrow();
+    input.focus();
+  }));
+  return n;
 }
 
 function isCont(list, i) {
@@ -1608,6 +1637,14 @@ async function sendCurrent() {
     return;
   }
   if (!text) return;
+  // Secret: "/list" shows a card of every secret command, seen only on this PC.
+  if (['/list', '/жагсаалт'].includes(text.toLowerCase())) {
+    input.value = '';
+    autoGrow();
+    S.cmdList = S.active;
+    renderMessages(true);
+    return undefined;
+  }
   // Secret: "/warlock" or "/pudge" in a group or private chat opens an arena game.
   // Every game is secret: it starts only by typing its command.
   // Two-player games ("/chess", "/tetris", ...); in a group you pick who to play against.

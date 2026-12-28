@@ -515,6 +515,17 @@ html[data-theme="dark"] .btn:hover { filter: brightness(1.15); }
 .result .rhead b { color: var(--text); font-weight: 600; }
 .result .rtext { margin-top: 2px; font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .result mark { background: color-mix(in srgb, var(--away) 45%, transparent); color: inherit; border-radius: 3px; padding: 0 1px; }
+.cmd-list { max-width: 460px; margin: 14px auto; background: var(--panel-2); border: 1px dashed var(--border, rgba(127,127,127,.35)); border-radius: 14px; padding: 12px 16px 14px; font-size: 13px; }
+.cmd-top { display: flex; align-items: center; justify-content: space-between; font-size: 14px; }
+.cmd-close { background: none; border: 0; color: var(--muted); font-size: 20px; line-height: 1; cursor: pointer; padding: 0 4px; }
+.cmd-close:hover { color: inherit; }
+.cmd-note { color: var(--muted); font-size: 12px; margin: 2px 0 6px; }
+.cmd-head { font-weight: 600; color: var(--muted); font-size: 11px; text-transform: uppercase; letter-spacing: .04em; margin: 10px 0 4px; }
+.cmd-row { display: flex; align-items: center; gap: 6px; padding: 2px 0; }
+.cmd-chip { font: 600 12px ui-monospace, Consolas, monospace; background: var(--accent, #3b82f6); color: #fff; border: 0; border-radius: 6px; padding: 3px 8px; cursor: pointer; }
+.cmd-chip.alt { background: transparent; color: inherit; border: 1px solid var(--border, rgba(127,127,127,.4)); }
+.cmd-chip:hover { filter: brightness(1.1); }
+.cmd-what { margin-left: 4px; }
 .empty-note { text-align: center; color: var(--muted); padding: 28px 10px; font-size: 13px; }
 
 .paste-preview { display: block; max-width: 100%; max-height: 50vh; margin: 0 auto; border-radius: 10px; }
