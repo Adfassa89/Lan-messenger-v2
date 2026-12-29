@@ -7,7 +7,7 @@ const path = require('path');
 const ROOT = path.join(__dirname, '..', 'src');
 const FILES = [
   'renderer/app.js', 'renderer/editor.js', 'renderer/voice.js', 'renderer/share.js',
-  'renderer/viewer.js', 'renderer/alert.js', 'renderer/call.js', 'renderer/ring.js', 'renderer/game.js', 'renderer/files-panel.js', 'renderer/voice-rooms.js', 'renderer/tetris-game.js', 'renderer/tetris-controls.js', 'renderer/warlock.js', 'renderer/warlock.html', 'renderer/pudge.js', 'renderer/pudge.html', 'renderer/thirteen.js', 'renderer/thirteen.html', 'renderer/muushig.js', 'renderer/muushig.html', 'renderer/tanks.js', 'renderer/tanks.html', 'renderer/accounts.js', 'renderer/index.html', 'main/main.js',
+  'renderer/viewer.js', 'renderer/alert.js', 'renderer/call.js', 'renderer/ring.js', 'renderer/game.js', 'renderer/files-panel.js', 'renderer/voice-rooms.js', 'renderer/tetris-game.js', 'renderer/tetris-controls.js', 'renderer/warlock.js', 'renderer/warlock.html', 'renderer/pudge.js', 'renderer/pudge.html', 'renderer/thirteen.js', 'renderer/thirteen.html', 'renderer/muushig.js', 'renderer/muushig.html', 'renderer/solo.js', 'renderer/solo-draw.js', 'renderer/solo.html', 'renderer/tanks.js', 'renderer/tanks.html', 'renderer/accounts.js', 'renderer/index.html', 'main/main.js',
 ];
 // Texts translated through a variable, e.g. t(label).
 const EXTRA = ['Smileys', 'Gestures', 'Work', 'Things', 'Indigo', 'Office', 'Ocean', 'Minimal', 'Mine Site', 'Emerald', 'Chess', 'Tic-tac-toe', 'Connect Four',
@@ -27,6 +27,8 @@ const EXTRA = ['Smileys', 'Gestures', 'Work', 'Things', 'Indigo', 'Office', 'Oce
   'Classic', 'Mine site', 'Toy tanks', 'Crossroads', 'Islands', 'Fortress',
   'Power shell', 'Rapid fire', 'Ricochet', 'Freeze', 'Fortify', 'Airstrike', 'Extra life',
   'Scout', 'Trooper', 'Heavy', 'Rocket', 'Drone',
+  // The "/list" card.
+  'Secret commands', 'Games for two', 'Group games', 'Other', 'This list', 'Tank (private chats only)', '13 card game', 'Solo games with a ranking', 'High scores',
   // Connection quality (calls and voice rooms).
   'Good', 'Fair', 'Poor',
   // Accounts: errors from the main process, shown through a variable.

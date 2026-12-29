@@ -601,6 +601,33 @@ function openWarlock(conv, id) {
   return undefined;
 }
 
+// The solo games with the shared high-score ranking: one window for all of them.
+const SOLO_TITLES = { lock: 'Safe cracker', climb: 'Pit climb', drone: 'Drone run', blast: 'Blast crew', night: 'Night shift' };
+let soloWindow = null;
+function openSolo(game) {
+  const pick = SOLO_TITLES[game] ? game : '';
+  if (soloWindow && !soloWindow.isDestroyed()) {
+    if (soloWindow.isMinimized()) soloWindow.restore();
+    soloWindow.focus();
+    soloWindow.webContents.send('evt', { type: 'solo-game', payload: pick });
+    return;
+  }
+  const w = new BrowserWindow({
+    ...fitted({ width: 1240, height: 800, minWidth: 760, minHeight: 520 }),
+    title: t('Solo games'),
+    icon: appIcon(),
+    backgroundColor: '#14110e',
+    autoHideMenuBar: true,
+    webPreferences,
+  });
+  w.removeMenu();
+  w.loadFile(path.join(RENDERER, 'solo.html'), { query: { game: pick, lang: messenger.settings.language } });
+  soloWindow = w;
+  w.on('closed', () => { if (soloWindow === w) soloWindow = null; });
+  guardNavigation(w);
+}
+const sendSolo = (type, payload) => { if (soloWindow && !soloWindow.isDestroyed()) soloWindow.webContents.send('evt', { type, payload }); };
+
 function warlockInfo(conv, id) {
   const msg = messenger.store.getMessage(conv, id);
   if (!isArena(msg)) return null;
@@ -746,7 +773,7 @@ function transfersRunning() {
 }
 function busyForUpdate() {
   if (inCall() || voiceActive || remote) return true;
-  if (warlockWindows.size || tetrisWindows.size) return true;
+  if (warlockWindows.size || tetrisWindows.size || soloWindow) return true;
   return transfersRunning();
 }
 function checkAutoInstall() {
@@ -1064,6 +1091,14 @@ function registerIpc() {
     if (!isArena(msg) || msg.game.host !== messenger.id) return null;
     return messenger.sendGameResult(conv, text);
   });
+  h('open-solo', (game) => openSolo(game));
+  h('solo-score', (game, score) => messenger.addScore(game, score));
+  h('solo-board', (game) => {
+    const b = messenger.scoreBoard(game);
+    const all = messenger.getState().avatars || {};
+    const ids = new Set([...b.month, ...b.all, ...(b.champion ? [b.champion] : [])].map((r) => r.id));
+    return { ...b, avatars: Object.fromEntries([...ids].filter((id) => all[id]).map((id) => [id, all[id]])) };
+  });
   h('tetris-info', (conv, id) => tetrisInfo(conv, id));
   h('call-info', (sid) => callInfo(sid));
   h('call-accept', (sid, video) => {
@@ -1134,6 +1169,16 @@ function wireEvents() {
   messenger.on('file-progress', (p) => send('file-progress', p));
   messenger.on('avatar', (a) => send('avatar', a));
   messenger.on('scheduled', (list) => send('scheduled', list));
+  messenger.on('scores', () => sendSolo('scores'));
+  messenger.on('score-beaten', ({ game, peerId, score }) => {
+    if (!messenger.settings.notifications || messenger.config.status === 'busy') return;
+    const name = messenger.peers.get(peerId)?.name || t('Someone');
+    showNotification({
+      title: locked ? APP_NAME : t(SOLO_TITLES[game]),
+      body: locked ? t('New message') : t('{name} beat your record: {n}', { name, n: score.toLocaleString('en-US') }),
+      silent: true,
+    }, () => (locked ? showWindow() : openSolo(game)));
+  });
   messenger.on('rtc', routeRtc);
   messenger.on('game-turn', ({ conv, msg }) => {
     const focused = win && win.isVisible() && win.isFocused();

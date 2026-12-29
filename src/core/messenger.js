@@ -1,6 +1,7 @@
 'use strict';
 
 // Group arena games: one PC runs the game, everyone in the group can join.
+const { Scores, monthOf, prevMonth, GAMES: SOLO_GAMES } = require('../shared/scores');
 const ARENA_GAMES = ['warlock', 'pudgewars', 'thirteen', 'tank', 'muushig'];
 const DIRECT_ONLY = ['tank']; // two-player games: private chats only
 // Game invites, boards and results are cleared from every chat this long after
@@ -166,6 +167,8 @@ class Messenger extends EventEmitter {
     this.outbox = this.store.get('outbox', []);
     this.offers = this.store.get('offers', {});
     this.scheduled = this.store.get('scheduled', []);
+    this.scores = new Scores(this.store.get('scores', [])); // solo games: everyone's best scores
+    this.scoreSync = new Map(); // peerId -> { diff, sent }: when we last sent our list there
 
     this.peers = new Map();
     for (const c of Object.values(this.contacts)) this.peers.set(c.id, { ...c, online: false, status: 'offline' });
@@ -419,7 +422,7 @@ class Messenger extends EventEmitter {
   }
 
   _presence() {
-    return { name: this.config.name, dept: this.config.dept, status: this.config.status, av: this.config.avatarHash || '' };
+    return { name: this.config.name, dept: this.config.dept, status: this.config.status, av: this.config.avatarHash || '', sc: this.scores.hash() };
   }
 
   _chatLinks() {
@@ -593,6 +596,62 @@ class Messenger extends EventEmitter {
     this.store.touch('config');
     this.emit('avatar', { id: this.id, data: dataUrl || null });
     this._announcePresence();
+  }
+
+  // ------------------------------------------------------------------ high scores
+  // A finished solo game. Saves it if it is this person's best of the month
+  // and tells everyone online. Returns what the end screen shows.
+  addScore(game, score) {
+    if (!SOLO_GAMES.includes(game)) throw new Error('Unknown game');
+    const s = Math.floor(Number(score) || 0);
+    const before = this.scores.ranking(game).find((r) => r.p === this.id);
+    const rec = s > 0 ? this.scores.add(game, this.id, this.config.name, s) : null;
+    if (rec) {
+      this._saveScores();
+      for (const p of this.peers.values()) if (p.online) this._sendNow(p.id, { type: 'scores', live: true, list: [rec] });
+    }
+    return { best: before ? before.s : 0, isBest: !!rec && (!before || s > before.s), isMonthBest: !!rec };
+  }
+
+  // The rankings for the game window, with names as they are now.
+  scoreBoard(game) {
+    if (!SOLO_GAMES.includes(game)) throw new Error('Unknown game');
+    const month = monthOf(Date.now());
+    const hidden = this.config.hiddenPeers || {};
+    const rows = (list) => list.filter((r) => !hidden[r.p]).slice(0, 100).map((r) => ({
+      id: r.p, name: r.p === this.id ? this.config.name : ((this.peers.get(r.p) || {}).name || r.n), score: r.s, ts: r.t,
+    }));
+    return { me: this.id, month: rows(this.scores.ranking(game, month)), all: rows(this.scores.ranking(game)), champion: rows(this.scores.ranking(game, prevMonth(month)))[0] || null };
+  }
+
+  _saveScores() {
+    this.store.set('scores', this.scores.list());
+    this.emit('scores');
+  }
+
+  // Another PC's checksum differs from ours: send it our list (it does the
+  // same for us). Only when it still differs at the next ping, as a new
+  // record may be on its way, and at most once in 10 minutes per PC.
+  _checkScores(peerId, hash, link) {
+    const st = this.scoreSync.get(peerId) || { diff: 0, sent: 0 };
+    this.scoreSync.set(peerId, st);
+    if (hash === this.scores.hash()) { st.diff = 0; return; }
+    st.diff++;
+    if (st.diff < 2 || Date.now() - st.sent < 10 * 60000 || !this.scores.map.size) return;
+    st.diff = 0;
+    st.sent = Date.now();
+    link.sendJson({ type: 'scores', list: this.scores.list() });
+  }
+
+  _onScores(peerId, obj) {
+    // A new record is only taken from the person who made it.
+    const list = obj.live ? (Array.isArray(obj.list) ? obj.list : []).filter((r) => r && r.p === peerId) : obj.list;
+    const tops = obj.live ? new Map(SOLO_GAMES.map((g) => [g, (this.scores.ranking(g)[0] || {}).p])) : null;
+    const added = this.scores.merge(list).filter((r) => r.p !== this.id || !obj.live);
+    if (!added.length) return;
+    this._saveScores();
+    // Someone just took first place from this person.
+    if (tops) for (const r of added) if (tops.get(r.g) === this.id && this.scores.ranking(r.g)[0].p === r.p) this.emit('score-beaten', { game: r.g, peerId, score: r.s });
   }
 
   // ------------------------------------------------------------------ connections
@@ -794,7 +853,10 @@ class Messenger extends EventEmitter {
           this._touchPeer({ id: peerId, name: obj.name, dept: obj.dept, status: obj.status });
         }
         if (typeof obj.av === 'string') this._checkAvatar(peerId, obj.av);
+        if (typeof obj.sc === 'string') this._checkScores(peerId, obj.sc, link);
         return;
+      case 'scores':
+        return this._onScores(peerId, obj);
       case 'typing': {
         const conv = obj.group ? `g:${obj.group}` : peerId;
         if (obj.group && !this.groups[obj.group]) return;

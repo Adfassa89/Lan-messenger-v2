@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="mn">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; script-src 'self'">
+  <title>LAN Messenger 2</title>
+  <link rel="stylesheet" href="solo.css">
+</head>
+<body>
+  <main class="stage" id="stage">
+    <section class="menu" id="menu">
+      <h1 data-t="Solo games"></h1>
+      <p data-t="Everyone on the network shares one ranking. Whose name is on top?"></p>
+      <div class="cards" id="cards"></div>
+    </section>
+    <section class="play hidden" id="play">
+      <canvas id="cv"></canvas>
+      <div class="bar">
+        <button class="tb" id="btnMenu" data-t="All games"></button>
+        <span class="score" id="score">0</span>
+        <button class="tb" id="btnSound"></button>
+        <button class="tb" id="btnPause" data-t="Pause"></button>
+      </div>
+      <div class="over hidden" id="over"><div class="over-card" id="overCard"></div></div>
+    </section>
+  </main>
+  <aside class="rank" id="rank">
+    <h2 id="rankTitle"></h2>
+    <div class="tabs" id="tabs"><button data-tab="month" data-t="This month"></button><button data-tab="all" data-t="All time"></button></div>
+    <div class="champ hidden" id="champ"></div>
+    <ol class="rows" id="rows"></ol>
+  </aside>
+  <script src="../shared/i18n.js"></script>
+  <script src="../shared/solo.js"></script>
+  <script src="game-fx.js"></script>
+  <script src="solo-draw.js"></script>
+  <script src="solo.js"></script>
+</body>
+</html>

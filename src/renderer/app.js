@@ -1026,6 +1026,9 @@ const SECRET_CMDS = [
   { head: 'Group games', items: [
     ['/13', '/thirteen', '13 card game'], ['/muushig', '/муушиг', 'Muushig'],
     ['/warlock', '', 'Warlock'], ['/pudge', '/pudgewars', 'Pudge Wars']] },
+  { head: 'Solo games with a ranking', items: [
+    ['/lock', '/цоож', 'Safe cracker'], ['/climb', '/авиралт', 'Pit climb'], ['/drone', '/дрон', 'Drone run'],
+    ['/blast', '/тэсэлгээ', 'Blast crew'], ['/night', '/шөнө', 'Night shift'], ['/top', '/оноо', 'High scores']] },
   { head: 'Other', items: [['/list', '/жагсаалт', 'This list']] },
 ];
 
@@ -1665,6 +1668,15 @@ async function sendCurrent() {
     if (arena === 'tank' && (S.active === 'broadcast' || S.active.startsWith('g:'))) return toast(t('Tank is for two people: start it in a private chat'), 'error');
     const g = await call(api.createWarlock(S.active, arena));
     if (g) call(api.openWarlock(S.active, g.id));
+    return undefined;
+  }
+  // Solo games with a shared high-score ranking: nothing is posted to the chat.
+  const solo = { '/lock': 'lock', '/цоож': 'lock', '/climb': 'climb', '/авиралт': 'climb', '/drone': 'drone', '/дрон': 'drone',
+    '/blast': 'blast', '/тэсэлгээ': 'blast', '/night': 'night', '/шөнө': 'night', '/top': '', '/оноо': '' }[text.toLowerCase()];
+  if (solo !== undefined) {
+    input.value = '';
+    autoGrow();
+    call(api.openSolo(solo));
     return undefined;
   }
   const opts = S.replyTo ? { replyTo: S.replyTo.id } : {};
